@@ -2,7 +2,7 @@
 
 IDE/agente de IA para Termux/Android, controlado por terminal, com memória persistente local, modo privado e controles de segurança para operações GitHub.
 
-O modo privado é uma configuração de execução, não a visibilidade do repositório. O repositório de teste GitHub é separado e privado; não é necessário acessá-lo para instalar, usar o agente ou rodar os testes locais.
+O [repositório do Ultravil](https://github.com/Hats444/ultravil) é público. O modo privado é uma configuração de execução. A instalação, o uso e a suíte local não exigem acesso ao ambiente de teste do GitHub.
 
 ## Estado atual
 
@@ -168,7 +168,7 @@ Toda mutação passa por validação de argumentos, precheck, plano e confirmaç
 
 Todos os comandos de escrita acima aceitam `--dry-run` e exigem sessão interativa em modo `ask` ou `auto` para aplicar.
 
-O [E2E real no Git Bash do Windows](docs/GITHUB-MAPA.md#e2e-no-repositório-privado-de-teste) rodou apenas em `Hats444/ultravil-github-teste`, com `PASS=31 FAIL=0 SKIP=5`. Passaram o push validado, o review `COMMENT`, o merge squash entre branches temporárias, a publicação/listagem de release e a limpeza. Não havia workflow; proteção clássica e listagem/criação de rulesets foram puladas porque o plano gratuito não habilitava esses recursos no repositório privado. O repositório não foi excluído: essa etapa foi só dry-run. Em testes reais anteriores, edição/fechamento/reabertura de issue/PR e rollback de arquivo também foram verificados. Issues e PRs compartilham numeração: `/github mutation issue-comment` comenta o número informado, seja issue ou PR.
+O [E2E real no Git Bash do Windows](docs/GITHUB-MAPA.md) rodou em um repositório isolado, com `PASS=31 FAIL=0 SKIP=5`. Passaram o push validado, o review `COMMENT`, o merge squash entre branches temporárias, a publicação/listagem de release e a limpeza. Não havia workflow; proteção clássica e listagem/criação de rulesets foram puladas porque o plano gratuito não habilitava esses recursos no repositório privado. O repositório não foi excluído: essa etapa foi só dry-run. Em testes reais anteriores, edição/fechamento/reabertura de issue/PR e rollback de arquivo também foram verificados. Issues e PRs compartilham numeração: `/github mutation issue-comment` comenta o número informado, seja issue ou PR.
 
 `/github repo-create` cria somente repositório privado na conta do token, com idempotência e verificação. `/github repo-visibility` exige permissão admin; antes de tornar um repositório público ele faz backup espelho/metadata, varre segredos em todo o histórico alcançado por `git rev-list --all`, bloqueia se houver achado e só depois pede confirmação digitando o nome completo. `/github repo-rename` e `/github repo-archive` também exigem permissão admin, confirmação forte e leitura final de verificação; ambos são idempotentes. `/github branch-delete` e `/github tag-delete` são irreversíveis na prática: exigem backup espelho/metadata antes da confirmação, bloqueiam branch padrão/protegida e verificam 404 depois do DELETE. Transferência e force-push continuam fora.
 
