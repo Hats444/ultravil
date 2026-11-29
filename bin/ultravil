@@ -1,0 +1,12 @@
+#!/bin/sh
+# shellcheck shell=sh
+SCRIPT=$0
+while [ -L "$SCRIPT" ]; do
+  TARGET=$(readlink "$SCRIPT") || exit 1
+  case "$TARGET" in
+    /*) SCRIPT=$TARGET ;;
+    *) SCRIPT=$(dirname -- "$SCRIPT")/$TARGET ;;
+  esac
+done
+DIR=$(CDPATH='' cd -- "$(dirname -- "$SCRIPT")" && pwd) || exit 1
+exec node --no-warnings "$DIR/../dist/cli.js" "$@"

@@ -1,0 +1,26 @@
+{
+  "name": "ultravil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "IDE/agente privado para Termux/Android com memoria persistente local",
+  "type": "commonjs",
+  "bin": {
+    "ultravil": "bin/ultravil"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.js",
+    "start": "node dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "entities": "^6.0.1",
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

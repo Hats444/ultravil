@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.audit-cache/
+.ultravil/pesquisas/
+*.log
+.DS_Store
