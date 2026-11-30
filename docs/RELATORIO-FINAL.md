@@ -43,6 +43,8 @@ Data: 2026-11-29
 - Consciência básica de bateria no Termux, registrando bateria crítica na auditoria.
 - FTS5 opcional para memória e índice quando `node:sqlite` oferece o módulo, com fallback LIKE/ranking no SQLite WASM.
 - Compactação de memória em dry-run por padrão (`/compactar memoria`), arquivando duplicatas/low antigas em `memory_archive` e restaurando por `/memoria restaurar`.
+- Ferramenta `web_fetch` para leitura controlada de página HTTPS pública, com proteção SSRF, saída curta e marcação `DADOS_NAO_CONFIAVEIS`.
+- Ferramentas `code_outline` e `memory_update` completam o contrato do agente para outline de código e atualização reversível/auditada de memória.
 - Integração opcional `limpar` com o Clean Select instalado separadamente: apenas relatório local sob pedido explícito, sem repassar opções de remoção ou credenciais.
 - Launcher executável no Linux e resolvendo o link simbólico criado pelo instalador Termux. O SQLite/WASM exporta alterações apenas após o commit de uma transação.
 
@@ -75,7 +77,7 @@ Data: 2026-11-29
 
 A suíte local cobre núcleo, segurança, cofre, memória, checkpoints, retomada, router, contexto, Raikken, GitHub simulado, índice, watcher, streaming, ferramentas novas, fila, skills, modo privado, scanner de segredos, TUI, branch automática, hunks, backup GitHub ampliado, fuzzy, scaffold, SSH, voz/bateria controlada, execução de projeto, REPL, formatação, FTS5 e compactação restaurável de memória. A suíte também cobre criação privada idempotente de repositório, dry-run/verificação, bloqueio sem permissão admin, scanner de histórico que detecta segredo mesmo depois de removido do HEAD antes de tornar público, e rename/archive idempotentes verificados nos dois sentidos.
 
-Em Linux, a matriz usa Node 22.23.5 (`node:sqlite`) e Node 20.20.2 (`sql.js-wasm`), com 131 testes aprovados por versão. O modo de estado cifrado usa WASM nas duas versões. Na fase anterior de instalação também foram verificados `bash install.sh`, `--help`, one-shot local e sem chave de IA, `/doutor`, saída interativa por `/sair` e Ctrl+D e digitação de credencial no cofre sem eco nem histórico. Não houve verificação em aparelho Android nesta rodada.
+Em Linux, a matriz usa Node 22.23.5 (`node:sqlite`) e Node 20.20.2 (`sql.js-wasm`), com 132 testes por versão e 126 aprovados/6 pulados nesta rodada Windows. O modo de estado cifrado usa WASM nas duas versões. Na fase anterior de instalação também foram verificados `bash install.sh`, `--help`, one-shot local e sem chave de IA, `/doutor`, saída interativa por `/sair` e Ctrl+D e digitação de credencial no cofre sem eco nem histórico. Não houve verificação em aparelho Android nesta rodada.
 
 O [E2E real reportado no Git Bash do Windows](GITHUB-MAPA.md#e2e-no-repositório-privado-de-teste) retornou `PASS=31 FAIL=0 SKIP=5`. A criação/exclusão de gist e a definição/listagem/exclusão de secret passaram. Os SKIP foram a consulta de Pages não configurado (HTTP 404), dispatch sem workflow e proteção clássica/listagem/criação de rulesets (HTTP 403 por limitação do plano). A limpeza passou: restaram apenas `main` e `ultravil-teste`, sem releases, gist ou secret temporário. A exclusão do repositório foi só dry-run. Esse E2E usa um repositório privado separado e não é requisito para executar a suíte local.
 

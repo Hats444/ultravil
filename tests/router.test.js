@@ -76,6 +76,15 @@ test('fallback JSON gera tool_call válido e rejeita ferramenta inventada', () =
   assert.match(fallbackProtocol(toolRegistry), /PROTOCOLO DE FERRAMENTAS ULTRAVIL/);
 });
 
+test('registro cobre web_fetch, code_outline e memory_update da especificação', () => {
+  for (const name of ['web_fetch', 'code_outline', 'memory_update']) {
+    assert.ok(toolRegistry.some((tool) => tool.name === name), name);
+  }
+  assert.equal(parseFallbackResponse('{"tool_call":{"name":"web_fetch","arguments":{"url":"https://example.com/docs"}}}', toolRegistry).toolCall.name, 'web_fetch');
+  assert.equal(parseFallbackResponse('{"tool_call":{"name":"code_outline","arguments":{"path":"src/index.ts"}}}', toolRegistry).toolCall.name, 'code_outline');
+  assert.throws(() => parseFallbackResponse('{"tool_call":{"name":"memory_update","arguments":{"id":"mem_x"}}}', toolRegistry), /argumento obrigatório ausente: text/);
+});
+
 test('fallback aceita variações JSON de web_search sem ignorar registro ou schema', () => {
   const expected = { kind: 'tool_call', toolCall: { name: 'web_search', arguments: { query: 'Node.js docs' } } };
   const args = { query: 'Node.js docs' };

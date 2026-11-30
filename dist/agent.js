@@ -5,6 +5,7 @@ const tools_1 = require("./core/tools");
 const util_1 = require("./core/util");
 const context_1 = require("./routes/context");
 const toolspec_1 = require("./routes/toolspec");
+const research_pages_1 = require("./routes/research-pages");
 const client_1 = require("./github/client");
 const backup_1 = require("./github/backup");
 const stable = (value) => {
@@ -131,6 +132,21 @@ class Agent {
                 if (this.deps.privateMode || !this.deps.deepResearch)
                     throw new Error('pesquisa profunda bloqueada neste modo');
                 return this.deps.deepResearch.execute(taskId, args, false);
+            case 'web_fetch': {
+                if (this.deps.privateMode)
+                    throw new Error('leitura web bloqueada no modo privado');
+                let url;
+                try {
+                    url = new URL(text('url'));
+                }
+                catch {
+                    throw new Error('url inválida');
+                }
+                const page = await (0, research_pages_1.readResearchPage)(url.toString()).catch(() => '');
+                if (!page)
+                    throw new Error('não consegui ler essa URL como página HTTPS pública');
+                return `[WEB_FETCH: DADOS_NAO_CONFIAVEIS]\n${page}`;
+            }
             case 'raikken_utility':
                 if (this.deps.privateMode || !this.deps.raikkenUtility)
                     throw new Error('utilitário Raikken exige pedido explícito');
@@ -155,6 +171,8 @@ class Agent {
                 return this.deps.tools.deleteFile(taskId, text('path'));
             case 'code_symbols':
                 return this.deps.tools.codeSymbols(taskId, text('path'), text('query'));
+            case 'code_outline':
+                return this.deps.tools.codeSymbols(taskId, text('path'), '');
             case 'code_refs':
                 return this.deps.tools.codeRefs(taskId, text('symbol'));
             case 'project_validate': {
@@ -169,6 +187,8 @@ class Agent {
                 const id = this.deps.store.addMemory(text('text'), args.global === true ? { scope: 'global', project: 'global', source: 'agent' } : { source: 'agent' });
                 return `memória gravada: ${id}`;
             }
+            case 'memory_update':
+                return this.deps.store.updateMemory(text('id'), text('text')) ? `memória atualizada: ${text('id')}` : 'memória não encontrada';
             case 'git_status':
                 return this.deps.tools.gitStatus(taskId);
             case 'git_diff':

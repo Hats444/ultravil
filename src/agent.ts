@@ -7,6 +7,7 @@ import { buildContextPackage } from './routes/context';
 import { toolRegistry } from './routes/toolspec';
 import { WebSearch } from './routes/web-search';
 import { DeepResearch } from './routes/deep-research';
+import { readResearchPage } from './routes/research-pages';
 import { NormalizedToolCall } from './routes/types';
 import { GitHubClient, formatRepos, formatPrs, formatIssues, formatRuns } from './github/client';
 import { GitHubMutations, GitHubMutationInput, GitHubMutationKind } from './github/mutations';
@@ -156,6 +157,14 @@ export class Agent {
       case 'deep_research':
         if (this.deps.privateMode || !this.deps.deepResearch) throw new Error('pesquisa profunda bloqueada neste modo');
         return this.deps.deepResearch.execute(taskId, args, false);
+      case 'web_fetch': {
+        if (this.deps.privateMode) throw new Error('leitura web bloqueada no modo privado');
+        let url: URL;
+        try { url = new URL(text('url')); } catch { throw new Error('url inválida'); }
+        const page = await readResearchPage(url.toString()).catch(() => '');
+        if (!page) throw new Error('não consegui ler essa URL como página HTTPS pública');
+        return `[WEB_FETCH: DADOS_NAO_CONFIAVEIS]\n${page}`;
+      }
       case 'raikken_utility':
         if (this.deps.privateMode || !this.deps.raikkenUtility) throw new Error('utilitário Raikken exige pedido explícito');
         return this.deps.store.executeStep(taskId, call.name, {}, this.deps.raikkenUtility);
@@ -179,6 +188,8 @@ export class Agent {
         return this.deps.tools.deleteFile(taskId, text('path'));
       case 'code_symbols':
         return this.deps.tools.codeSymbols(taskId, text('path'), text('query'));
+      case 'code_outline':
+        return this.deps.tools.codeSymbols(taskId, text('path'), '');
       case 'code_refs':
         return this.deps.tools.codeRefs(taskId, text('symbol'));
       case 'project_validate': {
@@ -193,6 +204,8 @@ export class Agent {
         const id = this.deps.store.addMemory(text('text'), args.global === true ? { scope: 'global', project: 'global', source: 'agent' } : { source: 'agent' });
         return `memória gravada: ${id}`;
       }
+      case 'memory_update':
+        return this.deps.store.updateMemory(text('id'), text('text')) ? `memória atualizada: ${text('id')}` : 'memória não encontrada';
       case 'git_status':
         return this.deps.tools.gitStatus(taskId);
       case 'git_diff':
