@@ -53,7 +53,7 @@ test('driver E2E usa confirmação digitada do CLI real e recusa outro repositó
     };
   `);
   const env = {
-    ...process.env, NODE_OPTIONS: `--require="${preload}"`, GITHUB_MOCK_REQUESTS: requests,
+    ...process.env, NODE_OPTIONS: `--require="${preload.split(path.sep).join('/')}"`, GITHUB_MOCK_REQUESTS: requests,
     GITHUB_TOKEN: 'fake-for-test', ULTRAVIL_HOME: path.join(cwd, 'home'), ULTRAVIL_WORKSPACE: cwd,
     ULTRAVIL_PRIVADO: '0', ULTRAVIL_STATE_PASSWORD: undefined, NO_COLOR: '1',
   };
