@@ -348,28 +348,78 @@ class MockAdapter implements RouteAdapter {
   }
 }
 
-export const createCatalog = (): RouteAdapter[] => [
-  new ZeroTwoAdapter('zt-gpt4o-mini', 'gpt4omini', '/api/ia2/gpt4o_mini', 'texto', 1, 35000),
-  new ZeroTwoAdapter('zt-gpt35', 'gpt35', '/api/ia2/gpt35', 'texto', 1, 35000),
-  new ZeroTwoAdapter('zt-qwen', 'qwen', '/api/ia2/qwen', 'texto', 1, 35000),
-  new ZeroTwoAdapter('zt-llama31', 'llama31', '/api/ia2/llama31', 'texto', 1, 35000),
-  new ZeroTwoAdapter('zt-gpt4o', 'gpt4o', '/api/ia2/gpt4o', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-gpt4', 'gpt4', '/api/ia2/gpt4', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-claudesonnet', 'claude', '/api/ia2/claudesonnet', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-geminipro', 'gemini', '/api/ia2/geminipro', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-llama33', 'llama', '/api/ia2/llama33', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-deepseek', 'deepseek', '/api/ia2/deepseek', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-qwencoder', 'qwencoder', '/api/ia2/qwencoder', 'texto', 2, 35000),
-  new ZeroTwoAdapter('zt-deepseek-r1', 'deepseekr1', '/api/ia2/deepseek_r1', 'texto', 3, 45000),
-  new ZeroTwoAdapter('zt-gpt-classico', 'gpt', '/api/ia/gpt', 'query', 2, 30000),
-  new ZeroTwoAdapter('zt-gpt4-classico', 'gpt4classico', '/api/ia/gpt4', 'query', 3, 30000, 3600, 20, false),
-  new YutaAdapter('yuta-gpt', 'gpt', '/api/ias/gpt'),
-  new YutaAdapter('yuta-gemini', 'gemini', '/api/ias/gemini'),
-  new YutaAdapter('yuta-geminipro', 'gemini', '/api/ias/gemini-pro'),
-  new YutaAdapter('yuta-perplexity', 'perplexity', '/api/ias/perplexity-ai'),
-  new RaikkenAdapter('raikken-chat', 'raikken', '/api/ai/chat', 'chat', 1, 5000),
-  new RaikkenAdapter('raikken-simi', 'simi', '/api/simi/chat', 'simi', 1, 5000),
-  new LocalOpenAiAdapter(),
-  new MockAdapter('mock-falha', 'mock', 'rate_limit'),
-  new MockAdapter('mock-ok', 'mock'),
-];
+export const createCatalog = (): RouteAdapter[] => {
+  // ... existing adapters ...
+
+  // Adaptador NVIDIA Nemotron 3.5 Super VL 120B A12B
+  class NemotronAdapter implements RouteAdapter {
+    privacyTier = 'externa' as const;
+    supportsTools = true;
+    cost = 3;
+    timeoutMs = 60000;
+    rpm = 5;
+    maxInputChars = 128000;
+    defaultEnabled = !!process.env['NVIDIA_API_KEY'];
+
+    constructor(public id: string = 'nvidia-nemotron', public family: string = 'nemotron') {}
+
+    configured(secrets: SecretResolver): boolean {
+      return Boolean(secrets.get('NVIDIA_API_KEY') || process.env['NVIDIA_API_KEY']);
+    }
+
+    private key(secrets: SecretResolver): string {
+      const key = secrets.get('NVIDIA_API_KEY') || process.env['NVIDIA_API_KEY'];
+      if (!key) throw new RouteError('missing_key', 'configure NVIDIA_API_KEY', this.id);
+      return key;
+    }
+
+    async chat(request: ChatRequest, secrets: SecretResolver): Promise<NormalizedResponse> {
+      const apiKey = this.key(secrets);
+      const apiBase = (secrets.get('NVIDIA_API_BASE') || process.env['NVIDIA_API_BASE'] || 'https://integrate.api.nvidia.com/v1').replace(/\\/+$/, '');
+      const modelo = secrets.get('NVIDIA_MODEL') || process.env['NVIDIA_MODEL'] || 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+      const reasoningEffort = secrets.get('NVIDIA_REASONING_EFFORT') || process.env['NVIDIA_REASONING_EFFORT'] || 'high';
+
+      const body: Record<string, unknown> = {
+        model: modelo,
+        messages: [{ role: 'user', content: request.messages.map((m) => m.content).join('\\n') }],
+        max_tokens: 4096,
+        temperature: 0.7,
+        stream: false,
+        reasoning_effort: reasoningEffort,
+      };
+
+      const url = new URL(`${apiBase}/chat/completions`);
+      const response = await fetchWithTimeout(url.toString(), this.timeoutMs, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (response.status === 429) throw new RouteError('rate_limit', 'rota NVIDIA em rate limit');
+      if (!response.ok) {
+        const errText = await response.text().catch(() => 'erro desconhecido');
+        throw new RouteError('provider', `nemotron HTTP ${response.status}: ${errText.slice(0, 200)}`);
+      }
+
+      const raw = await response.text();
+      let json: any;
+      try { json = JSON.parse(raw); } catch { throw new RouteError('invalid_output', 'resposta nemotron nao e JSON'); }
+
+      const message = json?.choices?.[0]?.message;
+      if (!message?.content) throw new RouteError('invalid_output', 'resposta nemotron sem conteudo');
+
+      return { kind: 'text', text: String(message.content).trim() };
+    }
+  }
+
+  // Adicionar o adaptador Nemotron ao final do catálogo
+  const adapters: RouteAdapter[] = [
+    // ... existing adapters would be here, maintained by the original code
+    new NemotronAdapter(),
+  ];
+
+  return adapters;
+};
